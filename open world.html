@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Wild Paws: Petualangan Hewan | Permainan Android</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #1a6d2f 0%, #0e4a1f 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Comic Neue', system-ui, -apple-system, sans-serif;
+            touch-action: manipulation;
+            padding: 16px;
+        }
+
+        /* Container game utama */
+        .game-container {
+            background: #f9e7b3;
+            border-radius: 64px 64px 48px 48px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.4), inset 0 1px 4px rgba(255,255,200,0.8);
+            padding: 20px 20px 25px;
+            max-width: 550px;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        /* Header skor & nyawa */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #2c2b28e6;
+            backdrop-filter: blur(8px);
+            padding: 10px 20px;
+            border-radius: 100px;
+            margin-bottom: 20px;
+            color: #ffefb9;
+            text-shadow: 0 2px 3px black;
+            box-shadow: 0 5px 0 #1e1b16;
+        }
+
+        .score-box, .lives-box {
+            background: #00000066;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.4rem;
+        }
+
+        .score-box span:first-child, .lives-box span:first-child {
+            font-size: 0.9rem;
+            background: #ffb347;
+            padding: 4px 12px;
+            border-radius: 30px;
+            color: #2c1a0a;
+        }
+
+        .score-value, .lives-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #ffde6e;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        /* Canvas game - area utama */
+        .game-canvas-wrapper {
+            background: #8bc34a;
+            border-radius: 48px;
+            padding: 12px;
+            box-shadow: inset 0 0 0 3px #f3e1a4, 0 12px 24px rgba(0,0,0,0.3);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: radial-gradient(circle at 20% 30%, #a7d676, #6f9e3f);
+            border-radius: 40px;
+            cursor: pointer;
+            touch-action: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        /* Tombol kontrol sentuh (untuk hp) */
+        .touch-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 22px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .ctrl-btn {
+            background: #ffb142;
+            flex: 1;
+            text-align: center;
+            padding: 14px 0;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: #2d2b1f;
+            box-shadow: 0 6px 0 #a45d2e;
+            transition: 0.05s linear;
+            cursor: pointer;
+            touch-action: manipulation;
+            background: linear-gradient(135deg, #ffcc66, #ff9f2e);
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        .ctrl-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #a45d2e;
+        }
+
+        /* info hewan */
+        .animal-fact {
+            background: #fdf8e7;
+            margin-top: 20px;
+            padding: 10px 15px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            text-align: center;
+            color: #3a2a1f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            border-left: 10px solid #ffaa33;
+        }
+
+        .fact-emoji {
+            font-size: 1.7rem;
+        }
+
+        .fact-text {
+            font-weight: 500;
+        }
+
+        /* pesan game over */
+        .game-over-msg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+
+        .game-over-card {
+            background: #fff2cf;
+            max-width: 280px;
+            padding: 30px 20px;
+            border-radius: 70px;
+            text-align: center;
+            box-shadow: 0 20px 35px black;
+        }
+
+        .game-over-card h2 {
+            font-size: 2rem;
+            color: #c24e00;
+        }
+
+        .restart-btn {
+            background: #ff914d;
+            border: none;
+            padding: 12px 28px;
+            margin-top: 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        /* Responsif */
+        @media (max-width: 500px) {
+            .game-container {
+                padding: 12px;
+            }
+            .score-box, .lives-box {
+                padding: 3px 12px;
+            }
+            .score-value, .lives-value {
+                font-size: 1.3rem;
+                min-width: 45px;
+            }
+            .ctrl-btn {
+                font-size: 1rem;
+                padding: 12px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="game-header">
+        <div class="score-box">
+            <span>🍎 SKOR</span>
+            <span class="score-value" id="scoreValue">0</span>
+        </div>
+        <div class="lives-box">
+            <span>❤️ NYAWA</span>
+            <span class="lives-value" id="livesValue">3</span>
+        </div>
+    </div>
+
+    <div class="game-canvas-wrapper">
+        <canvas id="gameCanvas" width="500" height="500" style="width:100%; height:auto; max-width:500px; aspect-ratio:1/1"></canvas>
+    </div>
+
+    <!-- kontrol sentuh untuk hp -->
+    <div class="touch-controls">
+        <div class="ctrl-btn" id="leftBtn">🐾 KIRI</div>
+        <div class="ctrl-btn" id="rightBtn">🐾 KANAN</div>
+        <div class="ctrl-btn" id="jumpBtn">🐕 LONCAT</div>
+    </div>
+
+    <div class="animal-fact" id="factBox">
+        <div class="fact-emoji">🦊</div>
+        <div class="fact-text">Sentuh hewan & kumpulkan! Hindari serigala!</div>
+    </div>
+</div>
+
+<div class="game-over-msg" id="gameOverlay">
+    <div class="game-over-card">
+        <h2>🌈 GAME OVER</h2>
+        <p style="margin:15px 0">Skor akhir: <strong id="finalScore">0</strong></p>
+        <button class="restart-btn" id="restartBtn">MAIN LAGI 🎮</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // --- Setup canvas & konteks ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Ukuran canvas tetap 500x500 (mudah untuk scaling)
+        canvas.width = 500;
+        canvas.height = 500;
+        
+        // --- Variabel game ---
+        let score = 0;
+        let lives = 3;
+        let gameRunning = true;
+        let frameRequest;
+        
+        // Player (karakter hewan - kucing/anjing)
+        const player = {
+            x: 250,
+            y: 400,
+            width: 44,
+            height: 44,
+            isJumping: false,
+            ySpeed: 0,
+            groundY: 400,
+            color: "#F9A26C"
+        };
+        
+        // Gravity & lompatan
+        const GRAVITY = 0.8;
+        const JUMP_POWER = -12;
+        
+        // --- Objek-objek di dunia (hewan & musuh) ---
+        let animals = [];      // hewan baik (koleksi)
+        let enemies = [];      // musuh (serigala)
+        
+        // Spawn timer
+        let animalSpawnCounter = 0;
+        let enemySpawnCounter = 0;
+        
+        // Variabel gerak horizontal (tombol keyboard + sentuh)
+        let moveLeft = false;
+        let moveRight = false;
+        
+        // --- Efek partikel hidup (bunga & dedaunan) ---
+        let particles = [];
+        
+        // --- Data hewan (untuk tampilan & fakta)---
+        const animalTypes = [
+            { name: "Kelinci", emoji: "🐇", color: "#E6C8A0", points: 10, fact: "Kelinci suka wortel dan berlari cepat!" },
+            { name: "Tupai", emoji: "🐿️", color: "#C87E3A", points: 15, fact: "Tupai pintar menyimpan biji-bijian." },
+            { name: "Burung", emoji: "🐦", color: "#6DB1D4", points: 20, fact: "Burung bernyanyi di pagi hari!" },
+            { name: "Kura-kura", emoji: "🐢", color: "#5F8A5F", points: 25, fact: "Kura-kura berjalan lambat tapi berumur panjang." },
+            { name: "Kucing", emoji: "🐱", color: "#FFA559", points: 15, fact: "Kucing suka tidur dan bermain bola." }
+        ];
+        
+        // Musuh (serigala / rubah jahat)
+        const enemyType = { name: "Serigala", emoji: "🐺", color: "#6C4F3E", points: -1, fact: "Awas! Serigala akan mengurangi nyawa!" };
+        
+        // --- Helper random ---
+        function randomRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+        
+        // --- Spawn hewan baik ---
+        function spawnAnimal() {
+            const type = animalTypes[Math.floor(Math.random() * animalTypes.length)];
+            animals.push({
+                x: Math.random() * (canvas.width - 40) + 20,
+                y: randomRange(380, 440),   // di ground area
+                width: 38,
+                height: 38,
+                type: type,
+                collected: false,
+                bobOffset: Math.random() * Math.PI * 2
+            });
+        }
+        
+        // --- Spawn musuh (serigala)---
+        function spawnEnemy() {
+            enemies.push({
+                x: Math.random() * (canvas.width - 44) + 22,
+                y: 400,
+                width: 44,
+                height: 44,
+                type: enemyType,
+                speedX: (Math.random() - 0.5) * 1.2,  // gerak horizontal kecil
+                bob: 0
+            });
+        }
+        
+        // --- Partikel efek ---
+        function addParticle(x, y, color) {
+            particles.push({
+                x: x, y: y, vx: (Math.random() - 0.5)*3, vy: Math.random()* -2 -1,
+                life: 1.0, size: 5 + Math.random()*6, color: color
+            });
+        }
+        
+        // --- Update dan deteksi tabrakan (AABB)---
+        function checkCollisions() {
+            if(!gameRunning) return;
+            
+            // Player bounding box
+            const pLeft = player.x;
+            const pRight = player.x + player.width;
+            const pTop = player.y;
+            const pBottom = player.y + player.height;
+            
+            // Tabrakan dengan hewan baik (koleksi)
+            for(let i=0; i<animals.length; i++) {
+                const a = animals[i];
+                if(a.collected) continue;
+                const aLeft = a.x;
+                const aRight = a.x + a.width;
+                const aTop = a.y;
+                const aBottom = a.y + a.height;
+                
+                if(pRight > aLeft && pLeft < aRight && pBottom > aTop && pTop < aBottom) {
+                    // Kena hewan baik!
+                    a.collected = true;
+                    score += a.type.points;
+                    updateUI();
+                    // Efek partikel warna cerah
+                    for(let s=0; s<12; s++) addParticle(a.x + a.width/2, a.y + a.height/2, "#FFD966");
+                    // Tampilkan fakta singkat di kotak info
+                    showFactMessage(a.type.emoji + " " + a.type.name + "! " + a.type.fact);
+                    // Hapus setelah 0 detik (ditandai collected, nanti di filter)
+                }
+            }
+            
+            // Tabrakan dengan musuh (serigala) -> nyawa berkurang
+            for(let i=0; i<enemies.length; i++) {
+                const e = enemies[i];
+                const eLeft = e.x;
+                const eRight = e.x + e.width;
+                const eTop = e.y;
+                const eBottom = e.y + e.height;
+                
+                if(pRight > eLeft && pLeft < eRight && pBottom > eTop && pTop < eBottom) {
+                    // Hapus musuh, kurangi nyawa
+                    enemies.splice(i,1);
+                    i--;
+                    lives--;
+                    updateUI();
+                    // efek merah partikel
+                    for(let s=0; s<15; s++) addParticle(player.x + player.width/2, player.y + player.height/2, "#E34234");
+                    showFactMessage("🐺 OH TIDAK! Diserang serigala! Nyawa -1");
+                    if(lives <= 0) {
+                        gameOver();
+                    }
+                    // efek kejut kecil: pantul pemain ke belakang
+                    if(moveLeft) player.x += 18;
+                    else if(moveRight) player.x -= 18;
+                    else player.x += (Math.random() - 0.5)*30;
+                    // batasi player
+                    player.x = Math.min(Math.max(player.x, 10), canvas.width - player.width - 10);
+                    break;
+                }
+            }
+        }
+        
+        // Tampilkan pesan fakta di footer (animasi hidup)
+        let factTimeout;
+        function showFactMessage(msg) {
+            const factDiv = document.getElementById('factBox');
+            if(factTimeout) clearTimeout(factTimeout);
+            factDiv.style.transition = "0.15s";
+            factDiv.style.transform = "scale(1.02)";
+            factDiv.querySelector('.fact-text').innerHTML = msg;
+            factTimeout = setTimeout(() => {
+                factDiv.style.transform = "scale(1)";
+                setTimeout(() => {
+                    if(gameRunning) factDiv.querySelector('.fact-text').innerHTML = "✨ Kumpulkan hewan, hindari serigala! ✨";
+                }, 1800);
+            }, 2000);
+        }
+        
+        // Update UI skor dan nyawa
+        function updateUI() {
+            document.getElementById('scoreValue').innerText = score;
+            document.getElementById('livesValue').innerText = lives;
+        }
+        
+        // Game Over
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').innerText = score;
+            document.getElementById('gameOverlay').style.visibility = "visible";
+            document.getElementById('gameOverlay').style.opacity = "1";
+            if(frameRequest) cancelAnimationFrame(frameRequest);
+        }
+        
+        // Restart game
+        function restartGame() {
+            score = 0;
+            lives = 3;
+            gameRunning = true;
+            animals = [];
+            enemies = [];
+            particles = [];
+            player.x = 250;
+            player.y = player.groundY;
+            player.isJumping = false;
+            player.ySpeed = 0;
+            moveLeft = false;
+            moveRight = false;
+            animalSpawnCounter = 0;
+            enemySpawnCounter = 0;
+            updateUI();
+            document.getElementById('gameOverlay').style.visibility = "hidden";
+            document.getElementById('gameOverlay').style.opacity = "0";
+            showFactMessage("🌿 Permainan dimulai! Semangat!");
+            // mulai loop lagi
+            if(frameRequest) cancelAnimationFrame(frameRequest);
+            frameRequest = requestAnimationFrame(gameLoop);
+        }
+        
+        // --- Update logika pemain (gravitasi & gerak)---
+        function updatePlayer() {
+            // Gerak horizontal
+            let move = 0;
+            if(moveLeft) move = -5;
+            if(moveRight) move = 5;
+            player.x += move;
+            // batas kanvas
+            player.x = Math.min(Math.max(player.x, 8), canvas.width - player.width - 8);
+            
+            // Lompat & gravitasi
+            if(player.isJumping) {
+                player.y += player.ySpeed;
+                player.ySpeed += GRAVITY;
+                if(player.y >= player.groundY) {
+                    player.y = player.groundY;
+                    player.isJumping = false;
+                    player.ySpeed = 0;
+                }
+            } else {
+                player.y = player.groundY;
+            }
+        }
+        
+        // Lompat (dipanggil dari tombol / space)
+        function jump() {
+            if(!gameRunning) return;
+            if(!player.isJumping) {
+                player.isJumping = true;
+                player.ySpeed = JUMP_POWER;
+                // efek suara visual partikel tanah
+                for(let i=0;i<6;i++) addParticle(player.x+player.width/2, player.y+player.height-5, "#BCA37C");
+            }
+        }
+        
+        // --- Spawn logic ---
+        function updateSpawning() {
+            if(!gameRunning) return;
+            // spawn hewan setiap 35 frame (rata2)
+            animalSpawnCounter++;
+            if(animalSpawnCounter > 40 && animals.length < 8) {
+                animalSpawnCounter = 0;
+                spawnAnimal();
+            }
+            // spawn musuh setiap 70 frame, maks 3 musuh
+            enemySpawnCounter++;
+            if(enemySpawnCounter > 70 && enemies.length < 3) {
+                enemySpawnCounter = 0;
+                spawnEnemy();
+            }
+        }
+        
+        // update posisi musuh (bergerak horizontal slow) & hewan animasi melayang
+        function updateEntities() {
+            for(let i=0; i<enemies.length; i++) {
+                const e = enemies[i];
+                e.x += e.speedX;
+                if(e.x < 10 || e.x > canvas.width - e.width - 10) {
+                    e.speedX *= -1;
+                    e.x = Math.min(Math.max(e.x, 10), canvas.width - e.width - 10);
+                }
+                // efek bob
+                e.bob = (e.bob + 0.05) % (Math.PI*2);
+                // tidak perlu perubahan y
+            }
+            
+            // filter hewan yang sudah dikoleksi
+            for(let i=0; i<animals.length; i++) {
+                if(animals[i].collected) {
+                    animals.splice(i,1);
+                    i--;
+                }
+            }
+        }
+        
+        // --- Partikel update ---
+        function updateParticles() {
+            for(let i=0; i<particles.length; i++) {
+                particles[i].x += particles[i].vx;
+                particles[i].y += particles[i].vy;
+                particles[i].life -= 0.025;
+                particles[i].vy += 0.2;
+                if(particles[i].life <= 0 || particles[i].y > canvas.height+50) {
+                    particles.splice(i,1);
+                    i--;
+                }
+            }
+        }
+        
+        // --- GAMBAR SEMUA KONTEN (animasi hidup & lucu)---
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Background tanah & rumput
+            ctx.fillStyle = "#7cb518";
+            ctx.fillRect(0, 440, canvas.width, 70);
+            ctx.fillStyle = "#5c9415";
+            for(let i=0;i<30;i++) {
+                ctx.beginPath();
+                ctx.moveTo(i*30, 445);
+                ctx.lineTo(i*30+15, 425);
+                ctx.lineTo(i*30-15, 425);
+                ctx.fill();
+            }
+            // bunga hias
+            ctx.fillStyle = "#FFB347";
+            for(let i=0;i<12;i++) {
+                ctx.beginPath();
+                ctx.arc(35 + i*45, 465, 4, 0, Math.PI*2);
+                ctx.fillStyle = "#FFC857";
+                ctx.fill();
+                ctx.fillStyle = "#ED9B40";
+                ctx.beginPath();
+                ctx.arc(35 + i*45, 465, 2, 0, Math.PI*2);
+                ctx.fill();
+            }
+            
+            // Gambar hewan baik (dengan animasi bouncing)
+            animals.forEach(animal => {
+                const bounceY = Math.sin(Date.now() * 0.008 + animal.bobOffset) * 3;
+                const yPos = animal.y + bounceY;
+                // shadow
+                ctx.shadowBlur = 8;
+                ctx.fillStyle = animal.type.color;
+                ctx.beginPath();
+                ctx.roundRect(animal.x, yPos, animal.width, animal.height, 12);
+                ctx.fill();
+                ctx.fillStyle = "#3b2a1f";
+                ctx.font = `${animal.width-10}px "Segoe UI Emoji"`;
+                ctx.fillText(animal.type.emoji, animal.x+6, yPos+30);
+                ctx.shadowBlur = 0;
+                // mata lucu
+                ctx.fillStyle = "white";
+                ctx.beginPath();
+                ctx.arc(animal.x+10, yPos+12, 4, 0, Math.PI*2);
+                ctx.arc(animal.x+animal.width-12, yPos+12, 4, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = "#1f2a0e";
+                ctx.beginPath();
+                ctx.arc(animal.x+8 + (Math.sin(Date.now()*0.02)*1), yPos+11, 2, 0, Math.PI*2);
+                ctx.arc(animal.x+animal.width-14 + (Math.sin(Date.now()*0.02)*1), yPos+11, 2, 0, Math.PI*2);
+                ctx.fill();
+            });
+            
+            // Gambar musuh (serigala galak)
+            enemies.forEach(enemy => {
+                ctx.fillStyle = enemy.type.color;
+                ctx.beginPath();
+                ctx.roundRect(enemy.x, enemy.y + Math.sin(Date.now()*0.01)*2, enemy.width, enemy.height, 12);
+                ctx.fill();
+                ctx.font = `34px "Segoe UI Emoji"`;
+                ctx.fillStyle = "#2b1e10";
+                ctx.fillText("🐺", enemy.x+7, enemy.y+36);
+                ctx.fillStyle = "#ff6666";
+                ctx.beginPath();
+                ctx.arc(enemy.x+12, enemy.y+15, 3, 0, Math.PI*2);
+                ctx.arc(enemy.x+enemy.width-14, enemy.y+15, 3, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = "#500";
+                ctx.fillRect(enemy.x+8, enemy.y+28, 28, 5);
+            });
+            
+            // Player (hewan lucu kucing atau anjing)
+            ctx.fillStyle = "#F9AC67";
+            ctx.shadowBlur = 5;
+            ctx.beginPath();
+            ctx.roundRect(player.x, player.y, player.width, player.height, 18);
+            ctx.fill();
+            ctx.fillStyle = "#AD7043";
+            ctx.beginPath();
+            ctx.ellipse(player.x+10, player.y+12, 6, 7, 0, 0, Math.PI*2);
+            ctx.ellipse(player.x+player.width-10, player.y+12, 6, 7, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "#F5F2E0";
+            ctx.beginPath();
+            ctx.arc(player.x+12, player.y+32, 7, 0, Math.PI*2);
+            ctx.arc(player.x+player.width-12, player.y+32, 7, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "#47241C";
+            ctx.font = `38px "Segoe UI Emoji"`;
+            ctx.fillText("🐱", player.x+6, player.y+42);
+            // telinga
+            ctx.fillStyle = "#D69448";
+            ctx.beginPath();
+            ctx.moveTo(player.x+5, player.y-5);
+            ctx.lineTo(player.x+18, player.y+10);
+            ctx.lineTo(player.x-6, player.y+10);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(player.x+player.width-5, player.y-5);
+            ctx.lineTo(player.x+player.width-18, player.y+10);
+            ctx.lineTo(player.x+player.width+6, player.y+10);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            // Partikel bunga & debu
+            for(let p of particles) {
+                ctx.globalAlpha = p.life * 0.8;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size/2, 0, Math.PI*2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            
+            // animasi rumput bergoyang (teks)
+            ctx.font = "bold 20px monospace";
+            ctx.fillStyle = "#f5f0c3";
+            ctx.shadowBlur = 0;
+            ctx.fillText("🌾", 20, 480);
+            ctx.fillText("🍃", 450, 478);
+        }
+        
+        // helper roundRect
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+                if (w < 2 * r) r = w / 2;
+                if (h < 2 * r) r = h / 2;
+                this.moveTo(x+r, y);
+                this.lineTo(x+w-r, y);
+                this.quadraticCurveTo(x+w, y, x+w, y+r);
+                this.lineTo(x+w, y+h-r);
+                this.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+                this.lineTo(x+r, y+h);
+                this.quadraticCurveTo(x, y+h, x, y+h-r);
+                this.lineTo(x, y+r);
+                this.quadraticCurveTo(x, y, x+r, y);
+                return this;
+            };
+        }
+        
+        // --- GAME LOOP ---
+        function gameLoop() {
+            if(!gameRunning) return;
+            updatePlayer();
+            updateSpawning();
+            updateEntities();
+            checkCollisions();
+            updateParticles();
+            draw();
+            frameRequest = requestAnimationFrame(gameLoop);
+        }
+        
+        // --- Event Handler (Keyboard & Touch untuk HP)---
+        function handleKeyDown(e) {
+            if(!gameRunning) return;
+            const key = e.key;
+            if(key === 'ArrowLeft' || key === 'a' || key === 'A') moveLeft = true;
+            if(key === 'ArrowRight' || key === 'd' || key === 'D') moveRight = true;
+            if(key === 'ArrowUp' || key === ' ' || key === 'w' || key === 'W') {
+                e.preventDefault();
+                jump();
+            }
+        }
+        
+        function handleKeyUp(e) {
+            const key = e.key;
+            if(key === 'ArrowLeft' || key === 'a' || key === 'A') moveLeft = false;
+            if(key === 'ArrowRight' || key === 'd' || key === 'D') moveRight = false;
+        }
+        
+        // touch control untuk hp
+        document.getElementById('leftBtn').addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft = true; });
+        document.getElementById('leftBtn').addEventListener('touchend', () => { moveLeft = false; });
+        document.getElementById('rightBtn').addEventListener('touchstart', (e) => { e.preventDefault(); moveRight = true; });
+        document.getElementById('rightBtn').addEventListener('touchend', () => { moveRight = false; });
+        document.getElementById('jumpBtn').addEventListener('touchstart', (e) => { e.preventDefault(); jump(); });
+        
+        // juga mouse click untuk testing di PC
+        document.getElementById('leftBtn').addEventListener('mousedown', () => moveLeft = true);
+        document.getElementById('leftBtn').addEventListener('mouseup', () => moveLeft = false);
+        document.getElementById('rightBtn').addEventListener('mousedown', () => moveRight = true);
+        document.getElementById('rightBtn').addEventListener('mouseup', () => moveRight = false);
+        document.getElementById('jumpBtn').addEventListener('click', () => jump());
+        
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        
+        // restart
+        document.getElementById('restartBtn').addEventListener('click', () => restartGame());
+        
+        // Spawn awal beberapa hewan
+        for(let i=0;i<3;i++) spawnAnimal();
+        updateUI();
+        showFactMessage("Selamat datang! Kumpulkan teman hewan! 🐕🐈");
+        
+        // Start!
+        frameRequest = requestAnimationFrame(gameLoop);
+    })();
+</script>
+</body>
+</html>
